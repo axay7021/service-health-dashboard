@@ -22,7 +22,9 @@ The daily chart opens in a rolling 30-day view. Use **Compare weeks** to see two
 
 The two seven-day windows are anchored to the newest valid day across all services, so changing the filter cannot shift the dates. Error rate is summed errors divided by summed requests; zero requests means unknown. Per-service rate changes are comparable only when both windows contain all seven days and nonzero traffic. A change is measured in percentage points. The recommendation is a lead to investigate, not a diagnosis.
 
-Data decisions: exact duplicates are counted once; bad dates or impossible traffic counts are rejected; unexpected capitalization is flagged rather than used to reassign traffic; conflicting rows at the same service/date/region are excluded rather than arbitrarily chosen. Unknown latency and questionable cost don't invalidate otherwise usable traffic, and don't enter these metrics. Daily p95s are never averaged into an overall p95.
+Data decisions: exact duplicates are counted once; bad dates or impossible traffic counts are rejected; unexpected capitalization is flagged rather than used to reassign traffic; conflicting rows at the same service/date/region are excluded rather than arbitrarily chosen. Unknown latency and questionable cost don't invalidate otherwise usable traffic, and don't enter these metrics.
+
+We don’t show an overall p95 because the file only contains daily p95 values, not individual request timings. Averaging the daily values would give a misleading number.
 
 Next improvement: show service-level coverage by day, with a clearly labeled data gap rather than suppressing a comparison without explaining which day is missing.
 
