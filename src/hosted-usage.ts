@@ -1,6 +1,7 @@
 import { demo } from './demo.ts';
 import { clean, summarize } from './metrics.ts';
 
+// Keep the public endpoint independent of local assessment files.
 const { rows, quality } = clean(demo);
 
 export default {

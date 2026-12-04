@@ -120,6 +120,7 @@ function showTrend(days, scope, historyDays) {
       d.errorRate != null && (!highest || d.errorRate > highest.errorRate) ? d : highest,
     null,
   );
+  // Keep one vertical scale across date windows for the selected service.
   const maxRate = Math.max(
     0.005,
     Math.ceil(Math.max(0, ...days.map((d) => d.errorRate ?? 0)) * 200) / 200,
@@ -310,6 +311,7 @@ function showDataNotes(q) {
 }
 
 async function render() {
+  // Ignore stale responses if a previous service request finishes late.
   const current = ++request;
   trendData = null;
   state.hidden = false;

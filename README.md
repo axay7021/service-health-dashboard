@@ -1,17 +1,22 @@
 # Service health: a daily operations dashboard
 A small TypeScript web app to help an operations lead prioritize investigations, not an alerting or monitoring service.
 
-## Run
-Node.js 22.18+ required. No packages to install.
+## Run the demo in one command
+
+From a fresh clone, with Node.js 22.18 or newer:
 
 ```sh
 npm start
 ```
 
-Open http://127.0.0.1:3000. A clean checkout uses a clearly labeled synthetic demo. To review the supplied assessment data, download the JSON from your candidate dashboard, save it as `data/service-usage.json`, and restart. The supplied data is ignored by Git. Use `npm test` for the checks.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The dashboard starts with 30 days of labeled synthetic data. No package install, JSON download, credentials, or external data source is required.
+
+### Optional: use the supplied assessment data locally
+
+If you already have the supplied JSON, place it at `data/service-usage.json` before running the same `npm start` command (or restart if the server is already running). The app labels this mode **Supplied assessment data**. The file is ignored by Git, is not served as a static file, and is never used by the public demo.
 
 ## How it works
-The server reads one JSON file at startup and serves `GET /api/usage` (optional `?service=search`) and a single dashboard. Built-in Node HTTP and a small browser script keep setup to one command. An invalid file gets a visible error instead of a silent fallback.
+The server chooses its data at startup and serves `GET /api/usage` (optional `?service=search`) and a single dashboard. Built-in Node HTTP and a small browser script keep setup to one command. An invalid file gets a visible error instead of a silent fallback.
 
 The daily chart opens in a rolling 30-day view. Use **Compare weeks** to see two consecutive seven-day windows side by side. The metric cards and service table always use the weekly comparison, and all chart views respect the service filter. Previous/Next moves the comparison by seven days or the 30-day view by 30 days when another complete window fits within the data. With only 30 days of source data, the 30-day view cannot move.
 
@@ -24,7 +29,7 @@ Next improvement: show service-level coverage by day, with a clearly labeled dat
 ## Hosted demo
 The hosted demo uses only independently generated sample records, with one deliberately duplicated entry and one invalid response time. It never loads private data. Vercel serves the dashboard and a small API function that reuses the local calculation and cleaning code.
 
-The deployed endpoint `api/usage.js` is generated from the TypeScript sources. After changing the demo or calculation code, regenerate it with `node scripts/build-hosted-api.mjs` before deploying.
+The deployed endpoint `api/usage.js` is generated from the TypeScript sources. After changing the demo or calculation code, regenerate it with `node scripts/build-hosted-api.mjs` after `npm ci`. The generated file is committed, so neither reviewers nor the hosted demo need to regenerate it to run the app.
 
 ## Code map and developer checks
 
@@ -34,7 +39,7 @@ The deployed endpoint `api/usage.js` is generated from the TypeScript sources. A
 - `test/metrics.test.ts`: checks calculation and data-handling rules.
 
 The app and tests need no installed packages. Install the development tools only
-if you want to lint or format the source:
+if you want to lint, format, or regenerate the hosted API:
 
 ```sh
 npm ci

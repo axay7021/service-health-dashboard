@@ -1,4 +1,4 @@
-// Generated from src by scripts/build-hosted-api.mjs; do not edit directly.
+// Generated from src by scripts/build-hosted-api.mjs. Edit the TypeScript source.
 export const demo = Array.from({ length: 30 }, (_, i) =>
   ['search', 'auth-api', 'billing', 'reports', 'media', 'notifications', 'gateway', 'ledger'].map(
     (service, j) => ({
@@ -17,27 +17,22 @@ export const demo = Array.from({ length: 30 }, (_, i) =>
 demo.push({ ...demo[0] });
 demo[11].p95_ms = -1;
 
-
-
-
-
-
-
-
-
-
 const dayMs = 86400000;
-const day = (s        ) => Date.parse(s + 'T00:00:00Z');
-const stamp = (ms        ) => new Date(ms).toISOString().slice(0, 10);
-const isDate = (s         )              =>
+const day = (s) => Date.parse(s + 'T00:00:00Z');
+const stamp = (ms) => new Date(ms).toISOString().slice(0, 10);
+const isDate = (s) =>
   typeof s === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(s) &&
   Number.isFinite(day(s)) &&
   stamp(day(s)) === s;
-const count = (v         )              =>
-  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-const metric = (v         )              => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-export function clean(input         ) {
+const count = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const metric = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+/**
+ * Validate the fields needed for request and error counts before grouping.
+ * Remove identical records first, then flag records that disagree for the
+ * same date, service, and region. Optional fields cannot invalidate traffic.
+ */
+export function clean(input) {
   if (!Array.isArray(input)) throw new Error('Expected a JSON array of usage rows.');
   const quality = {
     duplicates: 0,
@@ -47,8 +42,8 @@ export function clean(input         ) {
     costFlags: 0,
     labelFlags: 0,
   };
-  const seen = new Set        (),
-    groups = new Map               ();
+  const seen = new Set(),
+    groups = new Map();
   for (const raw of input) {
     if (
       !raw ||
@@ -100,7 +95,9 @@ export function clean(input         ) {
     group.push(row);
     groups.set(key, group);
   }
-  const rows        = [];
+  const rows = [];
+  // A conflicting group has no reliable winner; choosing either record could
+  // hide or exaggerate a spike. Drop the whole group instead.
   for (const group of groups.values()) {
     if (group.length !== 1) {
       quality.conflictingKeys++;
@@ -114,7 +111,9 @@ export function clean(input         ) {
   rows.sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service));
   return { rows, quality };
 }
-export function totals(rows       ) {
+// Divide summed errors by summed requests so a high-volume day carries more
+// weight than a low-volume one. No requests means unknown, not a 0% error rate.
+export function totals(rows) {
   let requests = 0,
     errors = 0;
   for (const row of rows) {
@@ -128,8 +127,10 @@ export function totals(rows       ) {
     days: new Set(rows.map((row) => row.date)).size,
   };
 }
-export function summarize(rows       , service               ) {
+export function summarize(rows, service) {
   const services = [...new Set(rows.map((r) => r.service))].sort();
+  // Anchor both weeks to the last usable day across all services. Filtering a
+  // service must not shift the window and conceal a recent missing day.
   const end = rows.length ? day(rows[rows.length - 1].date) : null;
   const series = service ? rows.filter((row) => row.service === service) : rows;
   const ranges =
@@ -139,12 +140,14 @@ export function summarize(rows       , service               ) {
           latest: [stamp(end - 6 * dayMs), stamp(end)],
           prior: [stamp(end - 13 * dayMs), stamp(end - 7 * dayMs)],
         };
-  const inRange = (r     , range          ) => r.date >= range[0] && r.date <= range[1];
+  const inRange = (r, range) => r.date >= range[0] && r.date <= range[1];
   const table = services
     .map((name) => {
       const own = rows.filter((row) => row.service === name);
       const latest = totals(ranges ? own.filter((r) => inRange(r, ranges.latest)) : []);
       const prior = totals(ranges ? own.filter((r) => inRange(r, ranges.prior)) : []);
+      // Show each observed rate, but only compare weeks with traffic and
+      // at least one retained row on each date. This is not a region coverage check.
       const delta =
         latest.days === 7 &&
         prior.days === 7 &&
@@ -166,7 +169,7 @@ export function summarize(rows       , service               ) {
   const historyDays =
     end === null ? 0 : Math.min(366, Math.floor((end - day(rows[0].date)) / dayMs) + 1);
   const chartDays = end === null ? 0 : Math.max(30, historyDays);
-  const dailyTotals = new Map                                              ();
+  const dailyTotals = new Map();
   if (ranges && end !== null) {
     const start = stamp(end - (chartDays - 1) * dayMs);
     for (const row of series) {
@@ -177,6 +180,8 @@ export function summarize(rows       , service               ) {
       dailyTotals.set(row.date, t);
     }
   }
+  // Emit every calendar day so the chart can show gaps explicitly. Only a
+  // measured day with requests and no errors gets a genuine zero rate.
   const dailyHistory =
     end === null
       ? []
@@ -197,11 +202,11 @@ export function summarize(rows       , service               ) {
   };
 }
 
-
+// Keep the public endpoint independent of local assessment files.
 const { rows, quality } = clean(demo);
 
 export default {
-  fetch(request         )           {
+  fetch(request) {
     const headers = { 'Cache-Control': 'no-store' };
     if (request.method !== 'GET') {
       return Response.json(

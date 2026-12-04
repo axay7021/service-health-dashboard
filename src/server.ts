@@ -9,6 +9,8 @@ const files = new Map([
   ['/style.css', ['style.css', 'text/css']],
 ]);
 const port = Number(process.env.PORT ?? 3000);
+// A fresh checkout runs from local synthetic data. Only a missing assessment
+// file allows fallback; an existing but unreadable file must report an error.
 let input: unknown = demo,
   source = 'Synthetic demo',
   loadError = false;
@@ -49,6 +51,7 @@ export const server = createServer((req, res) => {
       return json(400, { error: 'Unknown service.' });
     return json(200, { ...result, source, quality: dataset.quality });
   }
+  // Serve only the listed UI assets; never resolve arbitrary paths into data/.
   const file = files.get(url.pathname);
   if (!file) return json(404, { error: 'Not found' });
   try {

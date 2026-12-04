@@ -18,6 +18,11 @@ const isDate = (s: unknown): s is string =>
 const count = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const metric = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+/**
+ * Validate the fields needed for request and error counts before grouping.
+ * Remove identical records first, then flag records that disagree for the
+ * same date, service, and region. Optional fields cannot invalidate traffic.
+ */
 export function clean(input: unknown) {
   if (!Array.isArray(input)) throw new Error('Expected a JSON array of usage rows.');
   const quality = {
@@ -82,6 +87,8 @@ export function clean(input: unknown) {
     groups.set(key, group);
   }
   const rows: Row[] = [];
+  // A conflicting group has no reliable winner; choosing either record could
+  // hide or exaggerate a spike. Drop the whole group instead.
   for (const group of groups.values()) {
     if (group.length !== 1) {
       quality.conflictingKeys++;
@@ -95,6 +102,8 @@ export function clean(input: unknown) {
   rows.sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service));
   return { rows, quality };
 }
+// Divide summed errors by summed requests so a high-volume day carries more
+// weight than a low-volume one. No requests means unknown, not a 0% error rate.
 export function totals(rows: Row[]) {
   let requests = 0,
     errors = 0;
@@ -111,6 +120,8 @@ export function totals(rows: Row[]) {
 }
 export function summarize(rows: Row[], service: string | null) {
   const services = [...new Set(rows.map((r) => r.service))].sort();
+  // Anchor both weeks to the last usable day across all services. Filtering a
+  // service must not shift the window and conceal a recent missing day.
   const end = rows.length ? day(rows[rows.length - 1].date) : null;
   const series = service ? rows.filter((row) => row.service === service) : rows;
   const ranges =
@@ -126,6 +137,8 @@ export function summarize(rows: Row[], service: string | null) {
       const own = rows.filter((row) => row.service === name);
       const latest = totals(ranges ? own.filter((r) => inRange(r, ranges.latest)) : []);
       const prior = totals(ranges ? own.filter((r) => inRange(r, ranges.prior)) : []);
+      // Show each observed rate, but only compare weeks with traffic and
+      // at least one retained row on each date. This is not a region coverage check.
       const delta =
         latest.days === 7 &&
         prior.days === 7 &&
@@ -158,6 +171,8 @@ export function summarize(rows: Row[], service: string | null) {
       dailyTotals.set(row.date, t);
     }
   }
+  // Emit every calendar day so the chart can show gaps explicitly. Only a
+  // measured day with requests and no errors gets a genuine zero rate.
   const dailyHistory =
     end === null
       ? []
