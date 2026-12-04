@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service health | Operations</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div class="page-title">
+        <span class="page-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 16v-3m4 3V9m4 7V6"/></svg>
+        </span>
+        <h1>Service health</h1>
+      </div>
+      <p class="tag" id="source" hidden></p>
+    </header>
+
+    <section class="controls" aria-label="Reporting window and service filter">
+      <div><p class="eyebrow">Weekly metrics window</p><strong id="range">Latest seven data days</strong><p class="muted" id="prior"></p></div>
+      <div class="service-filter">
+        <label for="service" class="eyebrow">Filter by service</label>
+        <select id="service"><option value="">All services</option></select>
+      </div>
+    </section>
+
+    <p id="state" class="state" role="status" aria-live="polite">Loading usage data…</p>
+    <div id="result" hidden>
+      <section class="callout" aria-labelledby="focus">
+        <div class="callout-copy"><p class="eyebrow" id="priority">Investigate first</p><h2 id="focus"></h2><p id="detail"></p></div>
+        <dl class="comparison" id="comparison" hidden>
+          <div><dt>Prior 7 days</dt><dd id="prior-rate"></dd><dd class="muted" id="prior-errors"></dd><dd class="comparison-range"><time id="prior-from"></time> <span aria-hidden="true">–</span><span class="sr">to</span> <time id="prior-to"></time></dd></div>
+          <div><dt>Latest 7 days</dt><dd id="latest-rate"></dd><dd class="muted" id="latest-errors"></dd><dd class="comparison-range"><time id="latest-from"></time> <span aria-hidden="true">–</span><span class="sr">to</span> <time id="latest-to"></time></dd></div>
+        </dl>
+      </section>
+
+      <section class="cards" aria-label="Key metrics">
+        <article><h3>Weighted error rate</h3><strong id="rate"></strong><small id="requests"></small></article>
+        <article><h3>Total errors</h3><strong id="errors"></strong><small>In the latest seven data days</small></article>
+        <article><h3>Largest error-rate increase</h3><strong id="delta"></strong><small>Versus the prior seven data days</small></article>
+      </section>
+
+      <figure class="trend" aria-labelledby="trend-title" hidden>
+        <figcaption class="section-heading">
+          <div><h2 id="trend-title">Daily error rate</h2><p class="muted" id="trend-caption" aria-live="polite"></p></div>
+          <div class="trend-switch" role="group" aria-label="Chart view">
+            <button type="button" id="trend-month-button" aria-pressed="true">Last 30 days</button>
+            <button type="button" id="trend-week-button" aria-pressed="false">Compare weeks</button>
+          </div>
+        </figcaption>
+        <div class="trend-nav" id="trend-nav" role="group" aria-label="Chart period">
+          <button type="button" id="trend-prev-button" aria-label="Previous chart period">‹ Previous</button>
+          <span id="trend-window" aria-live="polite"></span>
+          <button type="button" id="trend-next-button" aria-label="Next chart period">Next ›</button>
+        </div>
+        <div class="trend-scroll">
+          <div class="trend-chart" data-view="month" id="trend-chart">
+            <div class="trend-axis" aria-hidden="true"><span id="trend-max"></span><span>0%</span></div>
+            <div class="trend-period trend-earlier" id="trend-earlier-group">
+              <ol id="trend-earlier" aria-label="Earlier days"></ol>
+              <p id="trend-earlier-label"></p>
+            </div>
+            <div class="trend-period" id="trend-prior-group">
+              <ol id="trend-prior" aria-label="Prior seven days"></ol>
+              <p id="trend-prior-label"></p>
+            </div>
+            <div class="trend-period trend-latest">
+              <ol id="trend-latest" aria-label="Later seven days in the selected view"></ol>
+              <p id="trend-latest-label"></p>
+            </div>
+          </div>
+        </div>
+        <p class="trend-note" id="trend-note" hidden>Dashed marks mean no request data, not zero errors.</p>
+      </figure>
+
+      <section class="table-section" aria-labelledby="breakdown">
+        <div class="section-heading"><div><h2 id="breakdown">Service breakdown</h2><p class="muted">Sorted by error-rate change. A comparison needs data in both windows.</p></div><span class="count" id="service-count"></span></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Scrollable service breakdown">
+          <table><caption class="sr">Error rate, volume and seven-day changes by service</caption>
+            <thead><tr><th scope="col">Service</th><th scope="col">Requests</th><th scope="col">Errors</th><th scope="col">Error rate</th><th scope="col">Change</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+    <details id="data-notes" hidden>
+      <summary>How we handled the data <span>Whole file</span></summary>
+      <p class="muted data-intro">We checked the whole file before calculating the results. Each card explains what we kept or left out, and why. The counts do not change when you filter by service.</p>
+      <ol class="data-checks" id="quality"></ol>
+      <p class="rate-example"><strong>How to read the error rate:</strong> It is the share of requests that failed. If 60 out of 10,000 requests failed, the error rate is <strong>0.60%</strong>. We do not use response time or cost to calculate it.</p>
+    </details>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
