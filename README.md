@@ -25,3 +25,23 @@ Next improvement: show service-level coverage by day, with a clearly labeled dat
 The hosted demo uses only independently generated sample records, with one deliberately duplicated entry and one invalid response time. It never loads private data. Vercel serves the dashboard and a small API function that reuses the local calculation and cleaning code.
 
 The deployed endpoint `api/usage.js` is generated from the TypeScript sources. After changing the demo or calculation code, regenerate it with `node scripts/build-hosted-api.mjs` before deploying.
+
+## Code map and developer checks
+
+- `src/metrics.ts`: cleans incoming records and calculates the dashboard metrics.
+- `src/server.ts`: loads the data and serves the dashboard and local API.
+- `public/app.js`: renders filters, charts, and data notes.
+- `test/metrics.test.ts`: checks calculation and data-handling rules.
+
+The app and tests need no installed packages. Install the development tools only
+if you want to lint or format the source:
+
+```sh
+npm ci
+npm run lint
+npm run format:check
+npm test
+```
+
+Run `npm run format` to apply formatting. Do not edit the generated
+`api/usage.js` by hand.

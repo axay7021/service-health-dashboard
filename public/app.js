@@ -1,18 +1,29 @@
-const get = id => document.getElementById(id);
-const service = get('service'), state = get('state'), result = get('result');
+const get = (id) => document.getElementById(id);
+const service = get('service'),
+  state = get('state'),
+  result = get('result');
 const number = new Intl.NumberFormat('en');
 const dateLabel = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
 });
-const formatDate = value => dateLabel.format(new Date(value + 'T00:00:00Z'));
-const formatRange = range => range.map(formatDate).join(' to ');
+const formatDate = (value) => dateLabel.format(new Date(value + 'T00:00:00Z'));
+const formatRange = (range) => range.map(formatDate).join(' to ');
 function setComparisonDates(key, [from, to]) {
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
-  for (const [suffix, value] of [['from', from], ['to', to]]) {
+  for (const [suffix, value] of [
+    ['from', from],
+    ['to', to],
+  ]) {
     const label = get(key + '-' + suffix);
     const date = new Date(value + 'T00:00:00Z');
-    const parts = Object.fromEntries(dateLabel.formatToParts(date).map(({ type, value }) => [type, value]));
+    const parts = Object.fromEntries(
+      dateLabel.formatToParts(date).map(({ type, value }) => [type, value]),
+    );
     const month = suffix === 'to' || !sameMonth ? ' ' + parts.month : '';
     const year = sameYear ? '' : ' ' + parts.year;
     label.dateTime = value;
@@ -20,19 +31,21 @@ function setComparisonDates(key, [from, to]) {
     label.setAttribute('title', formatDate(value));
   }
 }
-const fmt = x => number.format(x);
-const pct = x => x == null ? '—' : (x * 100).toFixed(2) + '%';
-const pp = x => {
+const fmt = (x) => number.format(x);
+const pct = (x) => (x == null ? '—' : (x * 100).toFixed(2) + '%');
+const pp = (x) => {
   if (x == null) return '—';
   if (x === 0) return '0.00 pp';
   const magnitude = Math.abs(x * 100);
   return (x > 0 ? '+' : '−') + (magnitude < 0.005 ? '<0.01' : magnitude.toFixed(2)) + ' pp';
 };
-const put = (id, value) => { get(id).textContent = value; };
+const put = (id, value) => {
+  get(id).textContent = value;
+};
 let request = 0;
 let trendMode = 'month';
 let trendData = null;
-const trendOffsets = {month:0, week:0};
+const trendOffsets = { month: 0, week: 0 };
 
 function navigateTrend(direction) {
   if (!trendData) return;
@@ -46,7 +59,8 @@ function navigateTrend(direction) {
 
 function setTrendMode(mode) {
   trendMode = mode;
-  for (const key of ['month', 'week']) get('trend-' + key + '-button').setAttribute('aria-pressed', String(key === mode));
+  for (const key of ['month', 'week'])
+    get('trend-' + key + '-button').setAttribute('aria-pressed', String(key === mode));
   if (trendData) showTrend(trendData.days, trendData.scope, trendData.historyDays);
 }
 
@@ -64,11 +78,14 @@ function showAttention(a, entries, ranges) {
     put('prior-errors', fmt(a.prior.errors) + ' errors');
     put('latest-errors', fmt(a.latest.errors) + ' errors');
   } else {
-    const comparable = entries.filter(item => item.delta != null).length;
+    const comparable = entries.filter((item) => item.delta != null).length;
     put('focus', comparable ? 'No error-rate increase' : 'Not enough data to compare');
-    put('detail', comparable
-      ? 'None of the services with data in both windows had a higher error rate.'
-      : 'A comparison needs traffic and data in both seven-day windows.');
+    put(
+      'detail',
+      comparable
+        ? 'None of the services with data in both windows had a higher error rate.'
+        : 'A comparison needs traffic and data in both seven-day windows.',
+    );
   }
 }
 
@@ -82,7 +99,8 @@ function showTrend(days, scope, historyDays) {
   const offset = trendOffsets[trendMode];
   const end = days.length - offset;
   const visible = days.slice(Math.max(0, end - width), end);
-  const prev = get('trend-prev-button'), next = get('trend-next-button');
+  const prev = get('trend-prev-button'),
+    next = get('trend-next-button');
   prev.disabled = offset + step + width > historyDays;
   next.disabled = offset === 0;
   const periodText = formatRange([visible[0].date, visible.at(-1).date]);
@@ -91,20 +109,36 @@ function showTrend(days, scope, historyDays) {
   const groups = [
     ['earlier', 'Earlier', month ? earlier : []],
     ['prior', 'Prior 7 days', visible.slice(-14, -7)],
-    ['latest', offset ? 'Later 7 days' : 'Latest 7 days', visible.slice(-7)]
+    ['latest', offset ? 'Later 7 days' : 'Latest 7 days', visible.slice(-7)],
   ];
   get('trend-earlier-group').hidden = !month || !earlier.length;
   get('trend-prior-group').hidden = !groups[1][2].length;
-  get('trend-chart').dataset.view = month && earlier.length ? 'month' : !groups[1][2].length ? 'latest' : 'week';
-  const peak = visible.reduce((highest, d) => d.errorRate != null && (!highest || d.errorRate > highest.errorRate) ? d : highest, null);
-  const maxRate = Math.max(0.005, Math.ceil(Math.max(0, ...days.map(d => d.errorRate ?? 0)) * 200) / 200);
+  get('trend-chart').dataset.view =
+    month && earlier.length ? 'month' : !groups[1][2].length ? 'latest' : 'week';
+  const peak = visible.reduce(
+    (highest, d) =>
+      d.errorRate != null && (!highest || d.errorRate > highest.errorRate) ? d : highest,
+    null,
+  );
+  const maxRate = Math.max(
+    0.005,
+    Math.ceil(Math.max(0, ...days.map((d) => d.errorRate ?? 0)) * 200) / 200,
+  );
   put('trend-max', pct(maxRate));
-  put('trend-caption', (scope || 'All services') + (peak
-    ? ' · Highest day: ' + formatDate(peak.date) + ' (' + pct(peak.errorRate) + ')'
-    : ' · No request data to chart.'));
-  get('trend-note').hidden = visible.every(d => d.errorRate != null);
-  const shortDate = new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'short', timeZone:'UTC' });
-  const short = date => shortDate.format(new Date(date + 'T00:00:00Z'));
+  put(
+    'trend-caption',
+    (scope || 'All services') +
+      (peak
+        ? ' · Highest day: ' + formatDate(peak.date) + ' (' + pct(peak.errorRate) + ')'
+        : ' · No request data to chart.'),
+  );
+  get('trend-note').hidden = visible.every((d) => d.errorRate != null);
+  const shortDate = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const short = (date) => shortDate.format(new Date(date + 'T00:00:00Z'));
   for (const [key, label, period] of groups) {
     const list = get('trend-' + key);
     list.replaceChildren();
@@ -112,7 +146,9 @@ function showTrend(days, scope, historyDays) {
     for (const d of period) {
       const item = document.createElement('li');
       const date = new Date(d.date + 'T00:00:00Z');
-      const parts = Object.fromEntries(dateLabel.formatToParts(date).map(({type, value}) => [type, value]));
+      const parts = Object.fromEntries(
+        dateLabel.formatToParts(date).map(({ type, value }) => [type, value]),
+      );
       const value = d.errorRate == null ? 'No data' : pct(d.errorRate);
       item.tabIndex = 0;
       item.addEventListener('click', () => item.focus());
@@ -126,7 +162,7 @@ function showTrend(days, scope, historyDays) {
       const bar = document.createElement('span');
       bar.className = 'trend-bar';
       if (d.errorRate == null) item.dataset.missing = '';
-      else bar.style.setProperty('--height', (d.errorRate / maxRate * 100) + '%');
+      else bar.style.setProperty('--height', (d.errorRate / maxRate) * 100 + '%');
       const tooltip = document.createElement('span');
       tooltip.className = 'trend-tooltip';
       tooltip.textContent = value;
@@ -144,7 +180,12 @@ function showTrend(days, scope, historyDays) {
       item.append(description, plot, tick);
       list.append(item);
     }
-    put('trend-' + key + '-label', period.length ? label + ' · ' + short(period[0].date) + ' to ' + short(period.at(-1).date) : '');
+    put(
+      'trend-' + key + '-label',
+      period.length
+        ? label + ' · ' + short(period[0].date) + ' to ' + short(period.at(-1).date)
+        : '',
+    );
   }
 }
 
@@ -164,7 +205,11 @@ function showRows(entries, attention) {
       name.append(flag);
     }
     tr.append(name);
-    for (const value of [item.latest.days ? fmt(item.latest.requests) : '—', item.latest.days ? fmt(item.latest.errors) : '—', pct(item.latest.errorRate)]) {
+    for (const value of [
+      item.latest.days ? fmt(item.latest.requests) : '—',
+      item.latest.days ? fmt(item.latest.errors) : '—',
+      pct(item.latest.errorRate),
+    ]) {
       const cell = document.createElement('td');
       cell.textContent = value;
       tr.append(cell);
@@ -194,7 +239,10 @@ function showDataNotes(q) {
     const label = document.createElement('strong');
     label.textContent = heading;
     point.append(label);
-    for (const [key, copy] of [['What we did', decision], ['Why', reason]]) {
+    for (const [key, copy] of [
+      ['What we did', decision],
+      ['Why', reason],
+    ]) {
       const detail = document.createElement('span');
       const lead = document.createElement('b');
       lead.textContent = key + ': ';
@@ -205,26 +253,59 @@ function showDataNotes(q) {
   };
   const label = (n, singular, plural) => fmt(n) + ' ' + (n === 1 ? singular : plural);
 
-  if (q.duplicates) add('counted', label(q.duplicates, 'exact duplicate', 'exact duplicates'),
-    'We counted the original entry once and ignored any identical copies.',
-    'Counting it twice would add requests and errors that never happened.');
-  if (q.labelFlags) add('skipped', label(q.labelFlags, 'unclear service name', 'unclear service names'),
-    'We left the affected entries out rather than assuming which service they belonged to.',
-    'Guessing could assign requests and errors to the wrong service.');
-  if (q.invalidRows) add('skipped', label(q.invalidRows, 'entry with invalid details', 'entries with invalid details'),
-    'We left out entries with missing details or impossible counts, such as more errors than requests.',
-    'Including them could make a service look healthier or worse than it was.');
-  if (q.conflictingKeys) add('skipped', label(q.conflictingKeys, 'set of conflicting entries', 'sets of conflicting entries'),
-    'When entries for the same service, region and day disagreed, we left them all out.',
-    'We could not tell which entry was right, so we did not guess.');
-  if (q.missingLatency) add('kept', label(q.missingLatency, 'missing or invalid response time', 'missing or invalid response times'),
-    'We kept the request and error counts and treated the response time as unknown.',
-    'We can still count how many requests failed. Unknown does not mean the service replied instantly.');
-  if (q.costFlags) add('kept', label(q.costFlags, 'missing or invalid cost', 'missing or invalid costs'),
-    'We kept the request and error counts. We did not use the missing or invalid cost.',
-    'Cost is not needed to tell what share of requests failed.');
-  if (!list.children.length) add('counted', '0 data issues found',
-    'We kept every entry.', 'None of the checks found anything to exclude or treat as unknown.');
+  if (q.duplicates)
+    add(
+      'counted',
+      label(q.duplicates, 'exact duplicate', 'exact duplicates'),
+      'We counted the original entry once and ignored any identical copies.',
+      'Counting it twice would add requests and errors that never happened.',
+    );
+  if (q.labelFlags)
+    add(
+      'skipped',
+      label(q.labelFlags, 'unclear service name', 'unclear service names'),
+      'We left the affected entries out rather than assuming which service they belonged to.',
+      'Guessing could assign requests and errors to the wrong service.',
+    );
+  if (q.invalidRows)
+    add(
+      'skipped',
+      label(q.invalidRows, 'entry with invalid details', 'entries with invalid details'),
+      'We left out entries with missing details or impossible counts, such as more errors than requests.',
+      'Including them could make a service look healthier or worse than it was.',
+    );
+  if (q.conflictingKeys)
+    add(
+      'skipped',
+      label(q.conflictingKeys, 'set of conflicting entries', 'sets of conflicting entries'),
+      'When entries for the same service, region and day disagreed, we left them all out.',
+      'We could not tell which entry was right, so we did not guess.',
+    );
+  if (q.missingLatency)
+    add(
+      'kept',
+      label(
+        q.missingLatency,
+        'missing or invalid response time',
+        'missing or invalid response times',
+      ),
+      'We kept the request and error counts and treated the response time as unknown.',
+      'We can still count how many requests failed. Unknown does not mean the service replied instantly.',
+    );
+  if (q.costFlags)
+    add(
+      'kept',
+      label(q.costFlags, 'missing or invalid cost', 'missing or invalid costs'),
+      'We kept the request and error counts. We did not use the missing or invalid cost.',
+      'Cost is not needed to tell what share of requests failed.',
+    );
+  if (!list.children.length)
+    add(
+      'counted',
+      '0 data issues found',
+      'We kept every entry.',
+      'None of the checks found anything to exclude or treat as unknown.',
+    );
   get('data-notes').hidden = false;
 }
 
@@ -235,7 +316,9 @@ async function render() {
   state.textContent = 'Loading usage data…';
   result.hidden = true;
   try {
-    const resp = await fetch('/api/usage' + (service.value ? '?' + new URLSearchParams({ service: service.value }) : ''));
+    const resp = await fetch(
+      '/api/usage' + (service.value ? '?' + new URLSearchParams({ service: service.value }) : ''),
+    );
     const data = await resp.json();
     if (current !== request) return;
     if (!resp.ok) throw new Error(data.error || 'Unable to load usage.');
@@ -256,11 +339,14 @@ async function render() {
     showAttention(data.attention, data.table, data.ranges);
     put('rate', pct(data.summary.errorRate));
     const hasRecentData = data.summary.days > 0;
-    put('requests', hasRecentData ? fmt(data.summary.requests) + ' requests' : 'No data in the latest 7 days');
+    put(
+      'requests',
+      hasRecentData ? fmt(data.summary.requests) + ' requests' : 'No data in the latest 7 days',
+    );
     put('errors', hasRecentData ? fmt(data.summary.errors) : '—');
     put('delta', pp(data.attention?.delta));
     const days = data.dailyHistory ?? data.daily ?? [];
-    trendData = {days, scope: service.value, historyDays: data.historyDays ?? days.length};
+    trendData = { days, scope: service.value, historyDays: data.historyDays ?? days.length };
     showTrend(trendData.days, trendData.scope, trendData.historyDays);
     showRows(data.table, data.attention);
 
